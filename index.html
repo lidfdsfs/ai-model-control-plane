@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 模型管理台 · 数字孪生 | 智算节点 A</title>
+<script>
+  /* 提前套用主题，避免刷新时闪白 */
+  try {
+    var t = localStorage.getItem('aimc.theme.v1');
+    try { t = JSON.parse(t); } catch (e) {}
+    if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="assets/css/app.css">
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 3 29 10v12L16 29 3 22V10Z' fill='none' stroke='%2335e2c8' stroke-width='2'/></svg>">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ══════════ 顶栏 ══════════ -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M16 3 29 10v12L16 29 3 22V10Z" stroke="#35e2c8" stroke-width="1.2" opacity=".55"/>
+          <path d="M16 3 29 10 16 17 3 10Z" fill="#35e2c8" opacity=".14"/>
+          <path d="M16 17v12M3 10l13 7 13-7" stroke="#35e2c8" stroke-width="1.2"/>
+          <circle cx="16" cy="17" r="1.6" fill="#35e2c8"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>AI 模型管理台 · 数字孪生</h1>
+        <p>MODEL CONTROL PLANE / DIGITAL TWIN</p>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="主导航">
+      <button class="nav-item is-active" type="button" data-tab="overview" aria-current="page">总览</button>
+      <button class="nav-item" type="button" data-tab="models">模型</button>
+      <button class="nav-item" type="button" data-tab="usage">用量</button>
+      <button class="nav-item" type="button" data-tab="keys">密钥</button>
+      <button class="nav-item" type="button" data-tab="billing">账单</button>
+      <button class="nav-item" type="button" data-tab="infra">基础设施</button>
+    </nav>
+
+    <div class="top-actions">
+      <div class="sync" id="liveState">
+        <span class="dot dot-live"></span>
+        <span>网关在线</span>
+        <em>12s</em>
+      </div>
+      <button class="icon-btn theme-toggle" id="btnTheme" type="button" aria-label="切换深色 / 浅色主题" aria-pressed="false" title="深色 / 浅色主题">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.4 8.4 0 1 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.4"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </button>
+      <button class="icon-btn" title="搜索模型 / Key">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.2" stroke="currentColor" stroke-width="1.4"/><path d="m15.6 15.6 4 4" stroke="currentColor" stroke-width="1.4"/></svg>
+      </button>
+      <button class="icon-btn" title="额度预警">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3a5 5 0 0 0-5 5c0 4-2 5-2 6h14c0-1-2-2-2-6a5 5 0 0 0-5-5Z" stroke="currentColor" stroke-width="1.4"/><path d="M9.5 18a2.5 2.5 0 0 0 5 0" stroke="currentColor" stroke-width="1.4"/></svg>
+        <i class="badge-dot"></i>
+      </button>
+      <div class="avatar">L</div>
+    </div>
+  </header>
+
+  <!-- ══════════ 左栏 ══════════ -->
+  <aside class="panel panel-left" id="panelLeft">
+    <div class="panel-scroll">
+
+      <section class="block">
+        <div class="block-head" style="cursor:default">
+          <span class="block-title">控制台</span>
+          <span class="block-meta">CONSOLE</span>
+        </div>
+        <div class="block-body" style="max-height:none;opacity:1;padding-bottom:10px">
+          <div class="scene-card">
+            <div class="scene-top">
+              <div>
+                <h2>智算节点 A · 重庆</h2>
+                <p>36 个模型货架 · 12 家供应商</p>
+              </div>
+              <span class="live-badge">LIVE</span>
+            </div>
+            <div class="scene-stats">
+              <div class="scene-stat">
+                <span>已接入</span>
+                <b><span id="sceneConnected">--</span><em>/ 36</em></b>
+              </div>
+              <div class="scene-stat is-pending">
+                <span>待接入</span>
+                <b><span id="scenePending">--</span></b>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block is-open" data-block="today">
+        <button class="block-head" type="button" aria-expanded="true">
+          <span class="block-title">今日运行</span>
+          <span class="block-meta">TODAY</span>
+          <span class="block-badge" id="bToday">24H</span>
+          <i class="chev"></i>
+        </button>
+        <div class="block-body">
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">Token 消耗</div>
+              <b id="kpiToken">--</b>
+              <div class="kpi-foot"><em>今日累计</em><em id="kpiTokenDelta">--</em></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">额度余量</div>
+              <b id="kpiQuota">--</b>
+              <div class="kpi-foot"><em>本月</em><em id="kpiQuotaDelta">--</em></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">账户余额</div>
+              <b id="kpiBalance">--</b>
+              <div class="kpi-foot"><em>CNY</em><em id="kpiBalanceDelta">--</em></div>
+            </div>
+            <div class="kpi is-warn" id="kpiRiskBox">
+              <div class="kpi-label">风险模型</div>
+              <b id="kpiRisk">--</b>
+              <div class="kpi-foot"><em>需处理</em><em>预警 + 风险</em></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block is-open" data-block="providers">
+        <button class="block-head" type="button" aria-expanded="true">
+          <span class="block-title">供应商</span>
+          <span class="block-meta">PROVIDERS</span>
+          <span class="block-badge" id="bProviders">12</span>
+          <i class="chev"></i>
+        </button>
+        <div class="block-body">
+          <ul class="provider-list" id="providerList"></ul>
+          <div class="provider-legend">
+            <span><i class="p-dot"></i>已接入</span>
+            <span><i class="p-dot is-pending"></i>待接入</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="block is-open" data-block="layers">
+        <button class="block-head" type="button" aria-expanded="true">
+          <span class="block-title">场景图层</span>
+          <span class="block-meta">LAYERS</span>
+          <span class="block-badge">8</span>
+          <i class="chev"></i>
+        </button>
+        <div class="block-body">
+          <ul class="layer-list">
+            <li class="layer-row">
+              <span class="layer-ico">
+                <svg viewBox="0 0 24 24" fill="none"><path d="m12 4 8 4-8 4-8-4 8-4Z" stroke="currentColor" stroke-width="1.3"/><path d="m4 12 8 4 8-4M4 16l8 4 8-4" stroke="currentColor" stroke-width="1.3" opacity=".6"/></svg>
+              </span>
+              <span class="layer-name">影像底图</span>
+              <span class="layer-count">WMS</span>
+              <label class="switch"><input type="checkbox" data-layer="basemap" checked><span></span></label>
+            </li>
+            <li class="layer-row">
+              <span class="layer-ico">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9l5-3v14M9 20V11l6-4v13M15 20V13l5-2v9" stroke="currentColor" stroke-width="1.3"/><path d="M3 20h18" stroke="currentColor" stroke-width="1.3" opacity=".6"/></svg>
+              </span>
+              <span class="layer-name">园区环境</span>
+              <span class="layer-count">CITY</span>
+              <label class="switch"><input type="checkbox" data-layer="context" checked><span></span></label>
+            </li>
+            <li class="layer-row">
+              <span class="layer-ico">
+                <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="9" width="7" height="10" stroke="currentColor" stroke-width="1.3"/><rect x="13.5" y="5" width="7" height="14" stroke="currentColor" stroke-width="1.3"/><path d="M6.5 6.5h0M17.5 3.5v1.5" stroke="currentColor" stroke-width="1.2"/><path d="M7 3.5 10.5 9M17 3.5 13.5 9" stroke="currentColor" stroke-width="1" opacity=".5"/></svg>
+              </span>
+              <span class="layer-name">数据枢纽</span>
+              <span class="layer-count">3 NODE</span>
+              <label class="switch"><input type="checkbox" data-layer="logistics" checked><span></span></label>
+            </li>
+            <li class="layer-row">
+              <span class="layer-ico">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z" stroke="currentColor" stroke-width="1.3"/><path d="M4 8.5 12 13l8-4.5M12 13v7" stroke="currentColor" stroke-width="1.3" opacity=".6"/></svg>
+              </span>
+              <span class="layer-name">机房结构</span>
+              <span class="layer-count">1</span>
+              <label class="switch"><input type="checkbox" data-layer="building" checked><span></span></label>
+            </li>
+            <li class="layer-row">
+              <span class="layer-ico">
+                <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4" width="17" height="16" rx="1.4" stroke="currentColor" stroke-width="1.3"/><path d="M3.5 9h17M3.5 14h17M9 4v16M15 4v16" stroke="currentColor" stroke-width="1.2" opacity=".55"/></svg>
+              </span>
+              <span class="layer-name">模型机柜</span>
+              <span class="layer-count">234</span>
+              <label class="switch"><input type="checkbox" data-layer="shelves" checked><span></span></label>
+            </li>
+            <li class="layer-row">
+              <span class="layer-ico">
+                <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="4" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="4" y="15" width="16" height="4" rx="1" stroke="currentColor" stroke-width="1.3" opacity=".5"/></svg>
+              </span>
+              <span class="layer-name">模型状态灯</span>
+              <span class="layer-count">36</span>
+              <label class="switch"><input type="checkbox" data-layer="models" checked><span></span></label>
+            </li>
+            <li class="layer-row">
+              <span class="layer-ico">
+                <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="2.4" fill="currentColor" opacity=".7"/><path d="M7.4 7.4a6.5 6.5 0 0 0 0 9.2M16.6 7.4a6.5 6.5 0 0 1 0 9.2" stroke="currentColor" stroke-width="1.3"/><path d="M4.6 4.6a10.4 10.4 0 0 0 0 14.8M19.4 4.6a10.4 10.4 0 0 1 0 14.8" stroke="currentColor" stroke-width="1.3" opacity=".45"/></svg>
+              </span>
+              <span class="layer-name">网关节点</span>
+              <span class="layer-count">18</span>
+              <label class="switch"><input type="checkbox" data-layer="devices" checked><span></span></label>
+            </li>
+            <li class="layer-row">
+              <span class="layer-ico">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M4 16h6l3-4h7" stroke="currentColor" stroke-width="1.3"/><path d="M4 9h4l3 4" stroke="currentColor" stroke-width="1.3" opacity=".6"/><circle cx="4" cy="16" r="1.3" fill="currentColor"/><circle cx="20" cy="12" r="1.3" fill="currentColor"/></svg>
+              </span>
+              <span class="layer-name">地面电路</span>
+              <span class="layer-count">36</span>
+              <label class="switch"><input type="checkbox" data-layer="circuits" checked><span></span></label>
+            </li>
+            <li class="layer-row">
+              <span class="layer-ico">
+                <svg viewBox="0 0 24 24" fill="none"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="8" r="1.4" fill="currentColor"/><circle cx="19" cy="13" r="1.4" fill="currentColor"/><path d="M6 11.5 10.5 9M13.5 8.8 17.5 12" stroke="currentColor" stroke-width="1.2" opacity=".65"/></svg>
+              </span>
+              <span class="layer-name">数据流粒子</span>
+              <span class="layer-count" id="layerFlowCount">28</span>
+              <label class="switch"><input type="checkbox" data-layer="flow" checked><span></span></label>
+            </li>
+            <li class="layer-row">
+              <span class="layer-ico">
+                <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="1" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 2.4"/></svg>
+              </span>
+              <span class="layer-name">场地红线</span>
+              <span class="layer-count">1</span>
+              <label class="switch"><input type="checkbox" data-layer="redline" checked><span></span></label>
+            </li>
+          </ul>
+          <div class="legend">
+            <span><i class="lg"></i>健康 <b id="lgHealthy">--</b></span>
+            <span><i class="lg is-warn"></i>预警 <b id="lgWarn">--</b></span>
+            <span><i class="lg is-bad"></i>风险 <b id="lgBad">--</b></span>
+            <span><i class="lg is-pending"></i>待接入 <b id="lgPending">--</b></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" data-block="sources">
+        <button class="block-head" type="button" aria-expanded="false">
+          <span class="block-title">数据源</span>
+          <span class="block-meta">SOURCES</span>
+          <span class="block-badge">4</span>
+          <i class="chev"></i>
+        </button>
+        <div class="block-body">
+          <ul class="src-list">
+            <li>
+              <div class="src-top"><span class="src-name">AI 网关</span><span class="src-state is-ok">已连接</span></div>
+              <div class="src-meta"><span class="chip-mini" id="srcModels">gRPC · 28 模型</span><em>P95 642ms</em></div>
+            </li>
+            <li>
+              <div class="src-top"><span class="src-name">计费系统</span><span class="src-state is-ok">实时</span></div>
+              <div class="src-meta"><span class="chip-mini">Billing v2</span><em>1.2s</em></div>
+            </li>
+            <li>
+              <div class="src-top"><span class="src-name">KMS 密钥库</span><span class="src-state is-ok">已挂载</span></div>
+              <div class="src-meta"><span class="chip-mini">HSM</span><em id="srcKeys">28 Key</em></div>
+            </li>
+            <li>
+              <div class="src-top"><span class="src-name">监控指标</span><span class="src-state is-idle">采集中</span></div>
+              <div class="src-meta"><span class="chip-mini">Prometheus</span><em>15s</em></div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="block" data-block="tools">
+        <button class="block-head" type="button" aria-expanded="false">
+          <span class="block-title">视图工具</span>
+          <span class="block-meta">TOOLS</span>
+          <i class="chev"></i>
+        </button>
+        <div class="block-body">
+          <div class="tool-row">
+            <span class="tool-label">剖切</span>
+            <label class="switch"><input type="checkbox" id="clipToggle"><span></span></label>
+          </div>
+          <div class="tool-row is-slider">
+            <span class="tool-label">剖切位置</span>
+            <input type="range" id="clipRange" min="8" max="92" value="48" disabled>
+          </div>
+          <div class="tool-row">
+            <span class="tool-label">线框叠加</span>
+            <label class="switch"><input type="checkbox" id="wireToggle"><span></span></label>
+          </div>
+          <p class="tool-hint">快捷键：1–5 视角 · F 聚焦机柜 · C 电路 · Esc 取消<br>双击机柜飞近，小地图点击跳转</p>
+        </div>
+      </section>
+
+      <div class="panel-foot">
+        <span>CNY 计费</span><span>UTC+8</span><span>three.js r160</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══════════ 视口 ══════════ -->
+  <main class="viewport" id="viewport">
+    <canvas id="scene"></canvas>
+
+    <button class="rail-toggle left" id="btnRailLeft" title="收起 / 展开左栏" aria-label="切换左栏">
+      <svg viewBox="0 0 12 12" fill="none"><path d="M8 2 4 6l4 4" stroke="currentColor" stroke-width="1.3"/></svg>
+    </button>
+    <button class="rail-toggle right" id="btnRailRight" title="收起 / 展开右栏" aria-label="切换右栏">
+      <svg viewBox="0 0 12 12" fill="none"><path d="M4 2 8 6l-4 4" stroke="currentColor" stroke-width="1.3"/></svg>
+    </button>
+
+    <div class="vp-toolbar">
+      <div class="seg">
+        <button class="seg-item is-active" data-preset="persp" title="透视视角">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3.5l8 4v9L12 20.5l-8-4v-9Z" stroke="currentColor" stroke-width="1.3"/><path d="M4 7.5 12 12l8-4.5M12 12v8.5" stroke="currentColor" stroke-width="1.3" opacity=".55"/></svg>
+          <span>透视</span>
+        </button>
+        <button class="seg-item" data-preset="campus" title="园区总览">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="6" width="17" height="13" rx="1" stroke="currentColor" stroke-width="1.3"/><path d="M6.5 19v-5h4v5M14 19v-7h4v7" stroke="currentColor" stroke-width="1.2" opacity=".55"/><path d="M3.5 10h17" stroke="currentColor" stroke-width="1.2" opacity=".4"/></svg>
+          <span>园区</span>
+        </button>
+        <button class="seg-item" data-preset="top" title="顶视视角">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="4.5" y="4.5" width="15" height="15" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 12h15M12 4.5v15" stroke="currentColor" stroke-width="1.2" opacity=".5"/></svg>
+          <span>顶视</span>
+        </button>
+        <button class="seg-item" data-preset="section" title="剖面视角">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V7l8-3 8 3v13" stroke="currentColor" stroke-width="1.3"/><path d="M4 20h18" stroke="currentColor" stroke-width="1.3"/><path d="M8 11h8M8 15h8" stroke="currentColor" stroke-width="1.2" opacity=".5"/></svg>
+          <span>剖面</span>
+        </button>
+        <button class="seg-item" data-preset="atrium" title="机房内部">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="2" fill="currentColor" opacity=".6"/><circle cx="12" cy="12" r="6.2" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 2.4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="currentColor" stroke-width="1.2" opacity=".5"/></svg>
+          <span>漫游</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="vp-stats" id="vpStats">
+      <div class="stat"><span>FPS</span><strong id="statFps">--</strong></div>
+      <div class="stat"><span>三角面</span><strong id="statTri">--</strong></div>
+      <div class="stat"><span>Draw Call</span><strong id="statDc">--</strong></div>
+    </div>
+
+    <div class="vp-metrics" id="vpCoord">
+      <div class="m-row"><span>请求 / 分钟</span><b id="mRpm">--</b></div>
+      <div class="m-row"><span>P95 延迟</span><b id="mP95">--</b></div>
+      <div class="m-row"><span>错误率</span><b id="mErr">--</b></div>
+      <div class="m-row is-dim"><span>活跃 Key</span><b id="mKeys">--</b></div>
+    </div>
+
+    <div class="vp-usage">
+      <div class="usage-head">
+        <span>24 小时 Token 消耗</span>
+        <b id="usageTotal">--</b>
+      </div>
+      <canvas id="usageChart" width="720" height="150"></canvas>
+      <div class="usage-foot"><span>00:00</span><span id="usagePeak">峰值 --</span><span>23:00</span></div>
+    </div>
+
+    <div class="vp-minimap">
+      <canvas id="minimap" width="320" height="240"></canvas>
+      <div class="mm-compass">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 15 12h-6L12 3Z" fill="#35e2c8"/><path d="M12 21 9 12h6L12 21Z" fill="#5c6b78"/></svg>
+        <span>N</span>
+      </div>
+      <div class="mm-label">节点正射 <em>ZOOM 17</em></div>
+    </div>
+
+    <div class="vp-hint" id="vpHint">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.3"/><path d="M12 8v5M12 16.2v.2" stroke="currentColor" stroke-width="1.3"/></svg>
+      <span>悬停货架看参数 · 点击查看用量与密钥</span>
+    </div>
+
+    <div class="model-tip" id="modelTip"></div>
+
+    <div class="corner corner-tl"></div>
+    <div class="corner corner-tr"></div>
+    <div class="corner corner-bl"></div>
+    <div class="corner corner-br"></div>
+  </main>
+
+  <!-- ══════════ 右栏 ══════════ -->
+  <aside class="panel panel-right" id="panelRight">
+
+    <section class="prop" id="propPanel">
+      <button class="block-head" type="button" aria-expanded="true" data-collapse="prop">
+        <span class="block-title">模型详情</span>
+        <span class="block-badge" id="propState">未选中</span>
+        <i class="chev"></i>
+      </button>
+      <div class="prop-body">
+        <div class="detail-empty" id="detailEmpty">
+          <div class="de-ico">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3.5l8 4v9L12 20.5l-8-4v-9Z" stroke="currentColor" stroke-width="1.3"/><path d="M4 7.5 12 12l8-4.5M12 12v8.5" stroke="currentColor" stroke-width="1.3" opacity=".5"/></svg>
+          </div>
+          <h4>在视口中点击一个货架</h4>
+          <p>每一排货架对应一个模型，选中后可查看 Token 用量、额度、余额与 API Key。</p>
+          <div class="de-chips">
+            <span id="chipConnected">已接入 28</span><span id="chipPending">待接入 8</span><span>12 供应商</span>
+          </div>
+        </div>
+
+        <div class="prop-card" id="detailModel" hidden>
+          <div class="prop-head">
+            <div>
+              <h3 id="propName">—</h3>
+              <p id="propCode">—</p>
+            </div>
+            <span class="pill" id="propPill">—</span>
+          </div>
+
+          <div class="quota">
+            <div class="quota-head"><span>月度额度占用</span><b id="pQuotaPct">--</b></div>
+            <div class="pbar"><i id="pQuotaBar" style="width:0%"></i></div>
+          </div>
+
+          <div class="prop-grid">
+            <div class="prop-row"><span>供应商</span><b id="pProvider">—</b></div>
+            <div class="prop-row"><span>层级</span><b id="pTier">—</b></div>
+            <div class="prop-row"><span>上下文</span><b id="pCtx">—</b></div>
+            <div class="prop-row"><span>单价 / 1K</span><b id="pPrice">—</b></div>
+            <div class="prop-row"><span>今日 Token</span><b id="pToday">—</b></div>
+            <div class="prop-row"><span>余额</span><b id="pBalance">—</b></div>
+          </div>
+
+          <div class="key-row">
+            <span class="key-ico">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="8" cy="12" r="3.4" stroke="currentColor" stroke-width="1.3"/><path d="M11.4 12H20M17 12v3M14.5 12v2" stroke="currentColor" stroke-width="1.3"/></svg>
+            </span>
+            <code id="pKey">—</code>
+            <button class="key-copy" id="btnCopyKey" title="复制 API Key">
+              <svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="11" height="11" rx="1.6" stroke="currentColor" stroke-width="1.3"/><path d="M16 8V6.5A1.5 1.5 0 0 0 14.5 5H6.5A1.5 1.5 0 0 0 5 6.5v8A1.5 1.5 0 0 0 6.5 16H8" stroke="currentColor" stroke-width="1.3" opacity=".6"/></svg>
+            </button>
+          </div>
+
+          <div class="prop-actions">
+            <button class="btn-ghost" id="btnFocus">定位货架</button>
+            <button class="btn-ghost" id="btnRotateKey">轮换 Key</button>
+            <button class="btn-ghost" id="btnIsolate">截图</button>
+          </div>
+
+          <div class="mu-block">
+            <div class="mu-head"><span>24 小时 Token 分布</span><b id="pUsagePeak">--</b></div>
+            <canvas id="pUsage" width="640" height="96"></canvas>
+          </div>
+
+          <div class="gw-grid">
+            <div class="gw-cell"><span>RPM</span><b id="pRpm">--</b></div>
+            <div class="gw-cell"><span>P95</span><b id="pP95">--</b></div>
+            <div class="gw-cell"><span>错误率</span><b id="pErr">--</b></div>
+            <div class="gw-cell"><span>并发</span><b id="pConc">--</b></div>
+          </div>
+        </div>
+
+        <div class="pending-card" id="detailPending" hidden>
+          <div class="pending-top">
+            <div>
+              <h3 id="pdName">—</h3>
+              <p id="pdCode">—</p>
+            </div>
+            <span class="pill is-pending">待接入</span>
+          </div>
+
+          <div class="pending-note">
+            <b>这一排货架还没有模型。</b><br>
+            接入后会生成 Token 用量、额度水位、账户余额与 API Key。
+          </div>
+
+          <div class="pd-meta">
+            <div><span>供应商</span><b id="pdProvider">—</b></div>
+            <div><span>层级</span><b id="pdTier">—</b></div>
+            <div><span>上下文</span><b id="pdCtx">—</b></div>
+            <div><span>参考单价</span><b id="pdPrice">—</b></div>
+          </div>
+
+          <div class="pending-steps">
+            <div><i>1</i>绑定 AI 网关，开通推理路由</div>
+            <div><i>2</i>在 KMS 托管 API Key 并设置限额</div>
+            <div><i>3</i>开启计费埋点，写入额度与余额</div>
+          </div>
+
+          <button class="btn-connect" id="btnConnect">接入模型</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="ai" id="aiPanel">
+      <button class="block-head" type="button" aria-expanded="true" data-collapse="ai">
+        <span class="ai-head-l">
+          <span class="ai-orb"></span>
+          <span>
+            <span class="block-title" style="display:block">运维助手</span>
+            <span class="block-meta">USAGE · RISK</span>
+          </span>
+        </span>
+        <span class="chip-model">Doubao</span>
+        <i class="chev"></i>
+      </button>
+
+      <div class="ai-body">
+        <div class="ai-log" id="aiLog"></div>
+        <div class="ai-alerts" id="aiAlerts"></div>
+
+        <div class="ai-suggests" id="aiSuggests">
+          <button class="s-chip">哪些模型额度快用完</button>
+          <button class="s-chip">本月 Token 花费</button>
+          <button class="s-chip">哪些货架待接入</button>
+        </div>
+
+        <div class="ai-input">
+          <input id="aiInput" type="text" placeholder="询问用量、额度、密钥或余额…" autocomplete="off">
+          <button id="aiSend" class="send" title="发送">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 12 20 4l-6 16-3-7-7-1Z" fill="currentColor" opacity=".85"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<section class="workspace" id="workspace" aria-hidden="true">
+  <div class="workspace-scrim" data-workspace-close></div>
+  <div class="workspace-panel" role="dialog" aria-modal="true" aria-labelledby="workspaceTitle">
+    <header class="workspace-head">
+      <div class="workspace-title">
+        <p class="workspace-kicker" id="workspaceKicker">MODEL CONTROL PLANE</p>
+        <h2 id="workspaceTitle">模型目录</h2>
+        <span id="workspaceSub">全部模型、接入状态与运行水位</span>
+      </div>
+      <div class="workspace-head-actions">
+        <span class="workspace-chip" id="workspaceChip">LIVE · 28 模型</span>
+        <button class="workspace-close" id="workspaceClose" type="button">
+          返回驾驶舱
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="workspace-body" id="workspaceBody"></div>
+  </div>
+</section>
+
+<div class="boot" id="boot">
+  <div class="boot-inner">
+    <div class="boot-mark">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M16 3 29 10v12L16 29 3 22V10Z" stroke="#35e2c8" stroke-width="1.1" opacity=".5"/>
+        <path d="M16 3 29 10 16 17 3 10Z" fill="#35e2c8" opacity=".12"/>
+        <path d="M16 17v12M3 10l13 7 13-7" stroke="#35e2c8" stroke-width="1.1"/>
+      </svg>
+    </div>
+    <div class="boot-title">AI 模型管理台 · 数字孪生</div>
+    <div class="boot-desc" id="bootDesc">正在连接场景服务…</div>
+    <div class="boot-bar"><span id="bootBar"></span></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="assets/js/main.js"></script>
+</body>
+</html>
+
