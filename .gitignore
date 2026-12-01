@@ -1,0 +1,8 @@
+# 本地密钥与运行时数据
+.env
+data/live-snapshot.json
+
+# 系统文件
+Thumbs.db
+.DS_Store
+node_modules/
